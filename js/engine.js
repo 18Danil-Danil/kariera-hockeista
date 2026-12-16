@@ -63,6 +63,7 @@ function ensureSeason(s){
  if(!Array.isArray(s.seasonTable)||!s.seasonTable.length||!s.seasonStats){s.seasonStats=s.seasonStats||{played:s.career.played||0,wins:s.career.wins||0,losses:s.career.losses||0,goals:s.career.goals||0,assists:s.career.assists||0,points:s.career.points||0};createSeason(s)}
  if(!Array.isArray(s.nationalCallups))s.nationalCallups=[];
 }
+export function ensureCareerSeason(s){ensureSeason(s)}
 function preparePlayoffs(s){
  if(s.playoffState!=="not_started")return;
  s.playoffState="finished";const table=tableSort(s),me=table.findIndex(t=>t.name===s.club.name);
