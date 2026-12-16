@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {AGE_STAGES,WORLD_COUNTRIES,WORLD_CLUBS,WORLD_COMPETITIONS,stageForAge} from "../js/world.js";
 import {CLUBS,COUNTRIES} from "../js/data.js";
+import {newCareer,playMatch,ensureCareerSeason} from "../js/engine.js";
 
 assert.equal(AGE_STAGES[0].label,"U7");
 assert.ok(AGE_STAGES.some(x=>x.label==="U20"));
@@ -13,3 +14,17 @@ assert.ok(WORLD_CLUBS.length===CLUBS.length);
 assert.ok(WORLD_CLUBS.every(x=>x.id&&x.region&&x.budget>=0&&x.academyLevel>=1));
 assert.ok(WORLD_COMPETITIONS.length>=10);
 console.log("World data checks passed:",WORLD_COUNTRIES.length,"countries,",WORLD_CLUBS.length,"clubs,",AGE_STAGES.length,"age stages.");
+
+const career=newCareer({age:7,firstName:"Тест",lastName:"Игрок",position:"Центральный нападающий"});
+assert.equal(career.schedule.length,14);
+assert.equal(career.seasonTable.length,8);
+assert.equal(career.schedule.filter(x=>x.phase==="regular").length,14);
+assert.ok(career.schedule.every(x=>x.otherGames?.length===3));
+const first=playMatch(career);
+assert.equal(first.ok,true);
+assert.equal(career.seasonStats.played,1);
+assert.equal(career.seasonTable.reduce((n,x)=>n+x.played,0),8);
+const legacy={...career,schedule:undefined,seasonTable:undefined,seasonStats:undefined};
+ensureCareerSeason(legacy);
+assert.equal(legacy.schedule.length,14);
+console.log("Season system checks passed: 14 fixtures, 8 teams, 4 simulated games per round, save migration.");
