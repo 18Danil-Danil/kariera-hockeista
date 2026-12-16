@@ -19,7 +19,7 @@ export function train(state,skill){
  return {ok:true,message:"Тренировка завершена: навык улучшен.",skill:gain};
 }
 export function rest(state){state.player.energy=clamp(state.player.energy+35,0,100);state.player.fitness=clamp(state.player.fitness+18,0,100);state.player.morale=clamp(state.player.morale+3,0,100);advanceDate(state,1);return "Восстановление завершено. Прошёл один день."}
-export function advanceDate(s,days){for(let i=0;i<days;i++){s.career.dayCount++;s.career.day++;const dim=new Date(s.career.season,s.career.month,0).getDate();if(s.career.day>dim){s.career.day=1;s.career.month++;if(s.career.month>12){s.career.month=1;s.career.season++}}}}
+export function advanceDate(s,days){for(let i=0;i<days;i++){s.career.dayCount++;s.career.day++;const dim=new Date(s.career.season,s.career.month,0).getDate();if(s.career.day>dim){s.career.day=1;s.career.month++;if(s.career.month>12){s.career.month=1;s.career.season++}}if(s.career.dayCount%30===0&&s.career.contractSalary>0){const payment=s.career.contractSalary;s.wallet.amount+=payment;s.career.earned+=payment;s.inbox.unshift({id:Date.now()+i,title:"Зарплата получена",body:"На твой счёт поступила зарплата: "+money(payment,s.wallet.currency)+".",date:dateLabel(s.career),unread:true})}}}
 export function nextOpponent(state){const candidates=CLUBS.filter(c=>c.level>=Math.max(8,state.club.level-12)&&c.level<=state.club.level+12&&c.name!==state.club.name);return pick(candidates.length?candidates:CLUBS.slice(0,5))}
 export function playMatch(state){
  const p=state.player,c=state.career;if(p.energy<20)return {ok:false,message:"Слишком мало энергии. Восстановись перед матчем."};
