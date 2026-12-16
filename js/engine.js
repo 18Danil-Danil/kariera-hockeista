@@ -74,7 +74,13 @@ function preparePlayoffs(s){
  if(s.playoffState!=="not_started")return;
  s.playoffState="finished";const table=tableSort(s),me=table.findIndex(t=>t.name===s.club.name);
  if(me<0||me>3){s.inbox.unshift({id:Date.now(),title:"Сезон завершён",body:"Команда завершила регулярный чемпионат вне зоны плей-офф. Следующий сезон начнётся в сентябре.",date:dateLabel(s.career),unread:true});return}
- const opponent=table[me===0?3:me===1?2:me===2?1:0];
+ const semiPairs=[[table[0],table[3]],[table[1],table[2]]];
+ const ownPair=semiPairs.find(pair=>pair.some(t=>t.name===s.club.name));
+ const otherPair=semiPairs.find(pair=>pair!==ownPair);
+ const opponent=ownPair.find(t=>t.name!==s.club.name);
+ const otherA=CLUBS.find(x=>x.name===otherPair[0].name),otherB=CLUBS.find(x=>x.name===otherPair[1].name);
+ const strengthA=otherA?.level||50,strengthB=otherB?.level||50;
+ s.playoffOpponentWinner=Math.random()<clamp(.5+(strengthA-strengthB)*.012,.15,.85)?otherPair[0].name:otherPair[1].name;
  s.playoffState="semifinal";
  const dt=new Date(Date.UTC(s.career.season,2,25));
  s.schedule.push({id:"semi-"+s.career.season,phase:"playoff",round:1,day:dt.getUTCDate(),month:dt.getUTCMonth()+1,year:dt.getUTCFullYear(),opponent:opponent.name,home:true,status:"upcoming"});
@@ -118,8 +124,8 @@ export function playMatch(state){
  if(fixture.phase==="playoff"){
   if(goals>oppGoals&&state.playoffState==="semifinal"){
    state.playoffState="final";const finalDate=new Date(Date.UTC(c.season,c.month-1,c.day+7));
-   const other=tableSort(state.seasonTable).find(t=>t.name!==state.club.name&&t.name!==opponent.name);
-   state.schedule.push({id:"final-"+c.season,phase:"playoff",round:2,day:finalDate.getUTCDate(),month:finalDate.getUTCMonth()+1,year:finalDate.getUTCFullYear(),opponent:other?.name||"Соперник по финалу",home:true,status:"upcoming"});
+   const other=state.playoffOpponentWinner;
+   state.schedule.push({id:"final-"+c.season,phase:"playoff",round:2,day:finalDate.getUTCDate(),month:finalDate.getUTCMonth()+1,year:finalDate.getUTCFullYear(),opponent:other||"Соперник по финалу",home:true,status:"upcoming"});
    state.inbox.unshift({id:Date.now()+1,title:"Команда вышла в финал!",body:"Полуфинал пройден. Следующий матч определит чемпиона.",date:dateLabel(c),unread:true});
   }else if(state.playoffState==="semifinal"){state.playoffState="eliminated";state.inbox.unshift({id:Date.now()+2,title:"Завершение плей-офф",body:"Команда завершила выступление в полуфинале.",date:dateLabel(c),unread:true})}
   else if(state.playoffState==="final"){state.playoffState=goals>oppGoals?"champion":"runner_up";state.inbox.unshift({id:Date.now()+3,title:goals>oppGoals?"ЧЕМПИОНЫ!":"Серебро чемпионата",body:goals>oppGoals?"Команда выиграла финал и стала чемпионом сезона!":"Команда завершила сезон финалистом чемпионата.",date:dateLabel(c),unread:true})}
