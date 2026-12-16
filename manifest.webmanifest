@@ -1,0 +1,12 @@
+{
+  "name": "Карьера хоккеиста",
+  "short_name": "Хоккей",
+  "description": "Офлайн-симулятор карьеры хоккеиста",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111d",
+  "theme_color": "#091522",
+  "icons": [{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
