@@ -112,8 +112,7 @@ export function playMatch(state){
   const home=state.seasonTable.find(t=>t.name===pair[0]),away=state.seasonTable.find(t=>t.name===pair[1]);if(!home||!away)continue;
   const homeClub=CLUBS.find(x=>x.name===pair[0]),awayClub=CLUBS.find(x=>x.name===pair[1]);
   const homeRating=homeClub?.level||state.club.level,awayRating=awayClub?.level||state.club.level;
-  let hg=Math.floor(Math.random()*4),ag=Math.floor(Math.random()*4);
-  if(hg===ag){if(Math.random()<.5)hg++;else ag++}
+  const homeWins=Math.random()<clamp(.5+(homeRating-awayRating)*.012,.15,.85);let hg=homeWins?2+Math.floor(Math.random()*4):Math.floor(Math.random()*4),ag=homeWins?Math.floor(Math.random()*3):2+Math.floor(Math.random()*3);if(hg===ag){if(homeWins)hg++;else ag++}
   home.played++;away.played++;home.gf+=hg;home.ga+=ag;away.gf+=ag;away.ga+=hg;
   if(hg>ag){home.wins++;home.points+=3;away.losses++}else{away.wins++;away.points+=3;home.losses++}
  }
