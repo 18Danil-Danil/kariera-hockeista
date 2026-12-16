@@ -49,11 +49,17 @@ function createSeason(s){
  }
  const teams=[s.club,...opponents];
  s.seasonTable=teams.map(t=>({name:t.name,played:0,wins:0,losses:0,points:0,gf:0,ga:0}));
- const fixtures=[];
- for(let round=0;round<2;round++)for(let i=0;i<opponents.length;i++){
-  const offset=30+round*opponents.length*10+i*10;
-  const dt=new Date(Date.UTC(s.career.season,8,1+offset));
-  fixtures.push({id:"r"+fixtures.length+1,phase:"regular",round:round*opponents.length+i+1,day:dt.getUTCDate(),month:dt.getUTCMonth()+1,year:dt.getUTCFullYear(),opponent:opponents[i].name,home:(round+i)%2===0,status:"upcoming"});
+ const fixtures=[];let rotation=teams.map(t=>t.name);const rounds=[];
+ for(let r=0;r<teams.length-1;r++){
+  const pairs=[];for(let i=0;i<teams.length/2;i++)pairs.push([rotation[i],rotation[teams.length-1-i]]);
+  rounds.push(pairs);rotation=[rotation[0],rotation[rotation.length-1],...rotation.slice(1,-1)];
+ }
+ for(let half=0;half<2;half++)for(let r=0;r<rounds.length;r++){
+  const pairs=rounds[r].map(pair=>half?[pair[1],pair[0]]:pair);
+  const own=pairs.find(pair=>pair.includes(s.club.name));if(!own)continue;
+  const otherGames=pairs.filter(pair=>!pair.includes(s.club.name));
+  const offset=30+half*100+r*10,dt=new Date(Date.UTC(s.career.season,8,1+offset));
+  fixtures.push({id:"r"+(fixtures.length+1),phase:"regular",round:half*rounds.length+r+1,day:dt.getUTCDate(),month:dt.getUTCMonth()+1,year:dt.getUTCFullYear(),opponent:own.find(n=>n!==s.club.name),home:!half?(r%2===0):(r%2!==0),otherGames,status:"upcoming"});
  }
  s.schedule=fixtures;s.playoffState="not_started";
 }
@@ -96,6 +102,15 @@ export function playMatch(state){
  const me=state.seasonTable.find(t=>t.name===state.club.name),opp=state.seasonTable.find(t=>t.name===opponent.name);
  if(me){me.played++;me.gf+=goals;me.ga+=oppGoals;if(goals>oppGoals){me.wins++;me.points+=3}else{me.losses++;if(goals===oppGoals)me.points++}}
  if(opp){opp.played++;opp.gf+=oppGoals;opp.ga+=goals;if(oppGoals>goals){opp.wins++;opp.points+=3}else{opp.losses++;if(oppGoals===goals)opp.points++}}
+ for(const pair of fixture.otherGames||[]){
+  const home=state.seasonTable.find(t=>t.name===pair[0]),away=state.seasonTable.find(t=>t.name===pair[1]);if(!home||!away)continue;
+  const homeClub=CLUBS.find(x=>x.name===pair[0]),awayClub=CLUBS.find(x=>x.name===pair[1]);
+  const homeRating=homeClub?.level||state.club.level,awayRating=awayClub?.level||state.club.level;
+  let hg=Math.floor(Math.random()*4),ag=Math.floor(Math.random()*4);
+  if(hg===ag){if(Math.random()<.5)hg++;else ag++}
+  home.played++;away.played++;home.gf+=hg;home.ga+=ag;away.gf+=ag;away.ga+=hg;
+  if(hg>ag){home.wins++;home.points+=3;away.losses++}else{away.wins++;away.points+=3;home.losses++}
+ }
  state.seasonStats.played++;state.seasonStats.goals+=scored;state.seasonStats.assists+=assists;state.seasonStats.points+=scored+assists;if(goals>oppGoals){state.seasonStats.wins++}else state.seasonStats.losses++;
  p.experience+=15+played;p.energy=clamp(p.energy-32,0,100);p.fitness=clamp(p.fitness-12,0,100);p.morale=clamp(p.morale+(goals>oppGoals?4:-3),0,100);
  if(p.experience>=p.level*100){p.level++;p.potential=clamp(p.potential,overall(p),99);p.attributes[isGoalie?"goalie":"shooting"]=clamp(p.attributes[isGoalie?"goalie":"shooting"]+1,0,99)}
