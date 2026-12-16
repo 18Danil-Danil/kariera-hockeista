@@ -42,7 +42,11 @@ export function advanceDate(s,days){
 function createSeason(s){
  const pool=CLUBS.filter(x=>x.name!==s.club.name&&x.country===s.club.country&&Math.abs(x.level-s.club.level)<=24);
  const fallback=CLUBS.filter(x=>x.name!==s.club.name&&Math.abs(x.level-s.club.level)<=28);
- const opponents=(pool.length>=4?pool:fallback).slice().sort((a,b)=>Math.abs(a.level-s.club.level)-Math.abs(b.level-s.club.level)).slice(0,7);
+ let opponents=(pool.length>=4?pool:fallback).slice().sort((a,b)=>Math.abs(a.level-s.club.level)-Math.abs(b.level-s.club.level)).slice(0,7);
+ if(opponents.length<7){
+  const generated=["СШОР «Олимп»","Юность","Ледовая дружина","Северные звёзды","Авангард-Юниор","Метеор","Спартак-Регион"];
+  for(const name of generated){if(opponents.length>=7)break;if(name!==s.club.name&&!opponents.some(x=>x.name===name))opponents.push({name,country:s.club.country,city:s.club.city,league:s.club.league,level:clamp(s.club.level+Math.floor(Math.random()*13)-6,5,96),tier:s.club.tier,currency:s.club.currency||"₽"})}
+ }
  const teams=[s.club,...opponents];
  s.seasonTable=teams.map(t=>({name:t.name,played:0,wins:0,losses:0,points:0,gf:0,ga:0}));
  const fixtures=[];
@@ -82,7 +86,7 @@ export function playMatch(state){
  const opponent=CLUBS.find(x=>x.name===fixture.opponent)||{name:fixture.opponent,level:state.club.level};
  const rating=overall(p),form=(p.energy+p.fitness+p.morale)/300,teamFactor=(state.club.level-opponent.level)*.035;
  const expected=clamp(.35+(rating-35)*.008+teamFactor+(form-.7)*.25,.12,.88);
- const win=Math.random()<expected,goals=win?2+Math.floor(Math.random()*4):Math.floor(Math.random()*4),oppGoals=win?Math.floor(Math.random()*3):2+Math.floor(Math.random()*3);
+ const win=Math.random()<expected;let goals=win?2+Math.floor(Math.random()*4):Math.floor(Math.random()*4),oppGoals=win?Math.floor(Math.random()*3):2+Math.floor(Math.random()*3);if(goals===oppGoals){if(win)goals++;else oppGoals++}
  const isGoalie=p.position==="Вратарь",scored=isGoalie?0:(Math.random()<(p.attributes.shooting/100)*.36?1:0),assists=!isGoalie&&Math.random()<(p.attributes.passing/100)*.42?1:0;
  const played=p.energy<45?Math.floor(8+Math.random()*9):Math.floor(12+Math.random()*12);
  const result={date:dateLabel(c),opponent:opponent.name,score:`${goals} : ${oppGoals}`,win:goals>oppGoals,goals:scored,assists,minutes:played,phase:fixture.phase,home:fixture.home};
